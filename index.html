@@ -1933,6 +1933,8 @@
                 <div class="menu-group">
                     <h2 class="menu-group-title"><i class="fas fa-tools"></i> OUTILS</h2>
                     <div class="menu-grid">
+                    <div class="menu-item" title="Exporter identification et paiements (inscription et scolarité)" onclick="exportIdentPaiementsExcel()"><i class="fas fa-file-excel"></i><span>Export Excel</span></div>
+                    <div class="menu-item" title="Importer identification et paiements (inscription et scolarité)" onclick="importIdentPaiementsExcel()"><i class="fas fa-file-import"></i><span>Import Excel</span></div>
                     <div class="menu-item" onclick="navigateTo('dashboard')"><i class="fas fa-th-large"></i><span>Tableau de bord</span></div>
                     <div class="menu-item" onclick="navigateTo('balance')"><i class="fas fa-chart-pie"></i><span>Balance</span></div>
                     <div class="menu-item" onclick="navigateTo('rapports')"><i class="fas fa-file-invoice-dollar"></i><span>Rapport financier</span></div>
@@ -2601,7 +2603,7 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label>Nom de la classe</label>
-                                <input type="text" id="classFormName" required="" placeholder="Ex: 3ème A">
+                                <input type="text" id="classFormName" required="" placeholder="Ex: 3ème 1">
                             </div>
                             <div class="form-group">
                                 <label>Niveau</label>
@@ -2617,7 +2619,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Section</label>
-                                <input type="text" id="classFormSection" placeholder="A, B, C...">
+                                <input type="text" id="classFormSection" placeholder="1, 2, 3...">
                             </div>
                         </div>
 
@@ -3325,13 +3327,13 @@
                     statut: 'Boursier'
                 }, ],
                 classes: [
-                    { id: 'c1', name: '6ème A', level: '6ème', section: 'A' },
-                    { id: 'c2', name: '5ème B', level: '5ème', section: 'B' },
-                    { id: 'c3', name: '4ème C', level: '4ème', section: 'C' },
-                    { id: 'c4', name: '3ème A', level: '3ème', section: 'A' },
-                    { id: 'c5', name: '2nde D', level: '2nde', section: 'D' },
-                    { id: 'c6', name: '1ère C', level: '1ère', section: 'C' },
-                    { id: 'c7', name: 'Terminale A', level: 'Terminale', section: 'A' },
+                    { id: 'c1', name: '6ème 1', level: '6ème', section: '1' },
+                    { id: 'c2', name: '5ème 2', level: '5ème', section: '2' },
+                    { id: 'c3', name: '4ème 3', level: '4ème', section: '3' },
+                    { id: 'c4', name: '3ème 1', level: '3ème', section: '1' },
+                    { id: 'c5', name: '2nde 4', level: '2nde', section: '4' },
+                    { id: 'c6', name: '1ère 3', level: '1ère', section: '3' },
+                    { id: 'c7', name: 'Terminale 1', level: 'Terminale', section: '1' },
                 ],
                 payments: [
                     { id: 'p1', studentId: 's1', amount: 150000, date: '2025-09-10', type: 'Scolarité',
@@ -3403,6 +3405,18 @@
 
         let data = loadData();
 
+        // Anciennes classes avec une section en lettre (6ème A) : la section et le nom passent en chiffres (6ème 1)
+        function migrateClassNumbers(d) {
+            (d.classes || []).forEach(c => {
+                if (/^[A-Z]$/.test(c.section || '')) {
+                    const n = String(c.section.charCodeAt(0) - 64);
+                    const suffixe = ' ' + c.section;
+                    if (c.name && c.name.endsWith(suffixe)) c.name = c.name.slice(0, -suffixe.length) + ' ' + n;
+                    c.section = n;
+                }
+            });
+        }
+
         function loadData() {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (raw) {
@@ -3412,6 +3426,7 @@
                     for (const k of Object.keys(def)) {
                         if (!(k in parsed)) parsed[k] = def[k];
                     }
+                    migrateClassNumbers(parsed);
                     parsed.students = parsed.students.map(s => {
                         if (!s.fullName && s.name && s.surname) {
                             s.fullName = `${s.surname} ${s.name}`;
@@ -5190,7 +5205,7 @@
         }
 
         function openNonAJourSpecific() {
-            const className = prompt('Entrez le nom de la classe (ex: 6ème A) :');
+            const className = prompt('Entrez le nom de la classe (ex: 6ème 1) :');
             if (!className) return;
             const cls = data.classes.find(c => c.name.toLowerCase() === className.trim().toLowerCase());
             if (!cls) {
@@ -6723,7 +6738,7 @@
         }
 
         function genererListeViergeParClasse() {
-            const className = prompt('Entrez le nom de la classe (ex: 6ème A) :');
+            const className = prompt('Entrez le nom de la classe (ex: 6ème 1) :');
             if (!className) return;
             const cls = data.classes.find(c => c.name.toLowerCase() === className.trim().toLowerCase());
             if (!cls) {
@@ -7415,6 +7430,158 @@
             const headers = ['Nom', 'Niveau', 'Section'];
             const rows = data.classes.map(c => [c.name, displayLevel(c.level), c.section || '']);
             downloadExcel('classes', headers, rows);
+        }
+
+        // Export Excel : identification de chaque élève + paiements d'inscription et de scolarité
+        function exportIdentPaiementsExcel() {
+            if (!data.students.length) { showToast('Aucun élève à exporter', 'warning'); return; }
+            const headers = [
+                'Matricule', 'Nom et prénoms', 'Sexe', 'Date de naissance', 'Lieu de naissance', 'Classe', 'Niveau',
+                'Téléphone', 'Adresse', "Date d'inscription", 'Nature', 'Statut',
+                "Frais d'inscription", 'Inscription payée', 'Reste inscription',
+                'Scolarité (montant)', 'Scolarité payée', 'Reste scolarité',
+                'N° reçus inscription / scolarité', 'Dernier paiement'
+            ];
+            const eleves = data.students.slice().sort((a, b) =>
+                getClassName(a.classId).localeCompare(getClassName(b.classId), 'fr') || (a.fullName || '').localeCompare(b.fullName || '', 'fr'));
+            const rows = eleves.map(s => {
+                const level = getLevelFromClass(s.classId);
+                const fees = (level && data.feesByLevel[level]) || { scolarite: 0 };
+                const feeInsc = s.nature === 'Affecté' ? (data.settings.fraisInscriptionAffecte || 0) : (data.settings.fraisInscriptionNonAffecte || 0);
+                const feeScol = fees.scolarite || 0;
+                const tous = getStudentPayments(s.id);
+                const payes = tous.filter(p => p.status === 'paid');
+                const paidInsc = payes.filter(p => p.type === 'Inscription').reduce((t, p) => t + p.amount, 0);
+                const paidScol = payes.filter(p => p.type === 'Scolarité').reduce((t, p) => t + p.amount, 0);
+                const recus = tous.filter(p => p.type === 'Inscription' || p.type === 'Scolarité').map(p => p.receiptNumber).filter(Boolean).join(', ');
+                const dernier = tous.map(p => p.date).filter(Boolean).sort().pop() || '';
+                return [
+                    s.matricule || '', s.fullName || '', s.gender || '', s.birthDate || '', s.birthPlace || '',
+                    getClassName(s.classId), level || '', s.phone || '', s.address || '', s.registrationDate || '',
+                    s.nature || '', s.statut || '',
+                    feeInsc, paidInsc, Math.max(feeInsc - paidInsc, 0),
+                    feeScol, paidScol, Math.max(feeScol - paidScol, 0),
+                    recus, dernier
+                ];
+            });
+            downloadExcel('identification_paiements', headers, rows);
+        }
+
+        // Import Excel : même format que l'export (identification + paiements d'inscription et de scolarité)
+        function importIdentPaiementsExcel() {
+            let inp = document.getElementById('importIdentFile');
+            if (!inp) {
+                inp = document.createElement('input');
+                inp.type = 'file';
+                inp.id = 'importIdentFile';
+                inp.accept = '.xlsx,.xls';
+                inp.style.display = 'none';
+                inp.addEventListener('change', e => handleIdentPaiementsFile(e.target));
+                document.body.appendChild(inp);
+            }
+            inp.value = '';
+            inp.click();
+        }
+
+        function handleIdentPaiementsFile(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: false });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+                    if (!rows.length || !('Nom et prénoms' in rows[0])) {
+                        showToast('Fichier non reconnu : la colonne « Nom et prénoms » est absente', 'warning');
+                        return;
+                    }
+                    if (!confirm(`Importer ${rows.length} ligne(s) ?\n\nLes élèves ayant le même matricule seront mis à jour. Un paiement n'est ajouté que si le montant payé du fichier est supérieur à celui déjà enregistré.`)) return;
+                    importIdentPaiementsRows(rows);
+                } catch (err) {
+                    showToast('Erreur de lecture du fichier Excel', 'warning');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function excelDateToIso(v) {
+            if (v === '' || v === null || v === undefined) return '';
+            if (v instanceof Date) return v.toISOString().slice(0, 10);
+            if (typeof v === 'number') {
+                const d = XLSX.SSF.parse_date_code(v);
+                return d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : '';
+            }
+            const t = String(v).trim();
+            const fr = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (fr) return `${fr[3]}-${fr[2].padStart(2, '0')}-${fr[1].padStart(2, '0')}`;
+            return t.slice(0, 10);
+        }
+
+        function excelNumber(v) {
+            if (typeof v === 'number') return v;
+            const n = parseFloat(String(v).replace(/\s/g, '').replace(/[^0-9.,-]/g, '').replace(',', '.'));
+            return isNaN(n) ? 0 : n;
+        }
+
+        function importIdentPaiementsRows(rows) {
+            let crees = 0, maj = 0, paiements = 0;
+            const ignores = [];
+            rows.forEach(r => {
+                const nom = String(r['Nom et prénoms'] || '').trim();
+                if (!nom) return;
+                const matricule = String(r['Matricule'] || '').trim();
+                const className = String(r['Classe'] || '').trim();
+                const classe = data.classes.find(c => (c.name || '').trim().toLowerCase() === className.toLowerCase());
+                if (!classe) { ignores.push(`${nom} (classe « ${className || 'vide'} » inconnue)`); return; }
+
+                let st = matricule ? data.students.find(x => x.matricule === matricule) : null;
+                if (!st) st = data.students.find(x => (x.fullName || '').trim().toLowerCase() === nom.toLowerCase() && x.classId === classe.id) || null;
+
+                const fields = {
+                    fullName: nom,
+                    gender: String(r['Sexe'] || '').trim(),
+                    birthDate: excelDateToIso(r['Date de naissance']),
+                    birthPlace: String(r['Lieu de naissance'] || '').trim(),
+                    classId: classe.id,
+                    phone: String(r['Téléphone'] || '').trim(),
+                    address: String(r['Adresse'] || '').trim(),
+                    registrationDate: excelDateToIso(r["Date d'inscription"]),
+                    nature: String(r['Nature'] || '').trim() || (st && st.nature) || 'Non affecté',
+                    statut: String(r['Statut'] || '').trim() || (st && st.statut) || 'Non boursier',
+                };
+                if (st) {
+                    if (matricule) fields.matricule = matricule;
+                    Object.assign(st, fields);
+                    maj++;
+                } else {
+                    if (!matricule) { data._counter.matricule = (data._counter.matricule || 0) + 1; }
+                    st = Object.assign({ id: genId('student'), matricule: matricule || `MAT-${String(data._counter.matricule).padStart(3, '0')}` }, fields);
+                    data.students.push(st);
+                    crees++;
+                }
+
+                const dernier = excelDateToIso(r['Dernier paiement']) || new Date().toISOString().slice(0, 10);
+                [['Inscription', 'Inscription payée', 'INS'], ['Scolarité', 'Scolarité payée', 'SCO']].forEach(([type, col, code]) => {
+                    const fichier = excelNumber(r[col]);
+                    const dejaPaye = data.payments
+                        .filter(p => p.studentId === st.id && p.type === type && p.status === 'paid')
+                        .reduce((t, p) => t + p.amount, 0);
+                    const diff = fichier - dejaPaye;
+                    if (diff > 0) {
+                        data.payments.push({
+                            id: genId('payment'), studentId: st.id, amount: diff, date: dernier, type, status: 'paid',
+                            receiptNumber: `IMP-${st.matricule || st.id}-${code}`
+                        });
+                        paiements++;
+                    }
+                });
+            });
+            persist();
+            try { renderStudents(); refreshPaymentView(); } catch (e) { /* vues non ouvertes */ }
+            let msg = `Import terminé : ${crees} élève(s) créé(s), ${maj} mis à jour, ${paiements} paiement(s) ajouté(s).`;
+            if (ignores.length) msg += `\n\n${ignores.length} ligne(s) ignorée(s) (classe inconnue, à créer dans Classes) :\n- ` + ignores.slice(0, 15).join('\n- ');
+            alert(msg);
         }
 
         function exportPaymentExcel() {
@@ -9670,6 +9837,8 @@
         window.toggleFullscreen = toggleFullscreen;
         window.printFichePaie = printFichePaie;
         window.printBulletins = printBulletins;
+        window.exportIdentPaiementsExcel = exportIdentPaiementsExcel;
+        window.importIdentPaiementsExcel = importIdentPaiementsExcel;
         window.editChargeById = editChargeById;
         window.renderChargesTable = renderChargesTable;
         window.toggleLibelleMode = toggleLibelleMode;
