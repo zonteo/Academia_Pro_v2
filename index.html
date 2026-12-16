@@ -1313,7 +1313,35 @@
 
         /* Tableaux sur toute la largeur en bas des pages : Liste des charges, Synthèse, Bilan par cycle, Catégories */
         #page-charges table, #page-synthese table, #page-bilan table, #page-categories table { width: 100% !important; }
+        #page-effectifs table, #page-non-a-jour table { width: 100% !important; }
+        #page-effectifs .table-wrapper, #page-non-a-jour .table-wrapper { width: 100%; overflow-x: auto; }
         #page-charges .table-wrapper, #page-synthese .table-wrapper, #page-bilan .table-wrapper, #page-categories .table-wrapper { width: 100%; overflow-x: auto; }
+        /* ===== BOUTON RETOUR FLOTTANT (toutes les pages sauf l'accueil) ===== */
+        .floating-back {
+            position: fixed; left: 18px; bottom: 18px; z-index: 9000;
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 6px 12px; font-size: 12px; font-weight: 700;
+            border-radius: 999px; border: 2px solid #191970;
+            background: linear-gradient(135deg, #a9ccff, #d8e7ff); color: #000;
+            cursor: pointer; box-shadow: 0 6px 16px rgba(15, 26, 58, 0.25);
+        }
+        .floating-back:hover { filter: brightness(0.95); }
+        body[data-page="menu"] .floating-back { display: none !important; }
+        @media print { .floating-back { display: none !important; } }
+
+        /* ===== TÉLÉPHONE : menu principal défilant avec barre de défilement (boutons de déplacement conservés) ===== */
+        @media (max-width: 600px) {
+            body[data-page="menu"] #page-menu { display: flex !important; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+            body[data-page="menu"] .menu-principal {
+                flex: 1 1 auto !important; min-height: 0 !important; height: auto !important;
+                overflow-y: auto !important; overflow-x: hidden !important;
+                -webkit-overflow-scrolling: touch; scrollbar-width: auto !important;
+            }
+            body[data-page="menu"] .menu-principal::-webkit-scrollbar { width: 8px; }
+            body[data-page="menu"] .menu-principal::-webkit-scrollbar-thumb { background: #a9ccff; border-radius: 4px; }
+            body[data-page="menu"] .scroll-fab-group { display: flex !important; }
+        }
+
         /* Derniers paiements et Tous les paiements : tableaux sur toute la largeur */
         #recentPayments > table, #page-balance .card-body table { width: 100% !important; }
         #recentPayments { overflow-x: auto; }
@@ -1873,7 +1901,32 @@
         .agent-search-row label { white-space: nowrap; font-weight: 700; margin: 0; }
         .agent-search-row .agent-search-input { flex: 1; min-width: 0; }
         .agent-name-frame { text-align: center; font-weight: 900; text-transform: uppercase; font-size: 20px; letter-spacing: 0.5px; border: 2px solid #2a6bff; border-radius: 10px; padding: 10px 16px; margin: 14px 0; background: #f4f7ff; color: #000; }
-    </style>
+    
+        /* ===== MENU PRINCIPAL (TÉLÉPHONE) : défilement vertical réel + boutons de déplacement ===== */
+        @media (max-width: 600px) {
+            html body[data-page="menu"] .main-content #page-menu .menu-principal {
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: flex-start !important;
+                flex: 1 1 auto !important;
+                min-height: 0 !important;
+                height: auto !important;
+                max-height: none !important;
+                overflow-y: scroll !important;
+                overflow-x: hidden !important;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+            }
+            html body[data-page="menu"] .main-content #page-menu .menu-principal::-webkit-scrollbar { width: 8px; }
+            html body[data-page="menu"] .main-content #page-menu .menu-principal::-webkit-scrollbar-thumb { background: #a9ccff; border-radius: 4px; }
+            html body[data-page="menu"] .scroll-fab-group { display: flex !important; }
+        }
+
+        /* ===== STATUT DE PAIEMENT : tables pleine largeur ===== */
+        #statutPaiementTables table, #bilanPaiementTables table { width: 100% !important; }
+        #bilanPaiementTables .table-wrapper { width: 100%; overflow-x: auto; }
+        #statutPaiementTables .table-wrapper { width: 100%; overflow-x: auto; }
+</style>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon-192.png" type="image/png">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -2068,6 +2121,7 @@
                 </div>
                 <div class="card-body" id="statutNotUpByClassContainer"></div>
             </div>
+            <div id="statutPaiementTables"></div>
         </section>
 
         <!-- ===== NON À JOUR ===== -->
@@ -2082,6 +2136,7 @@
                     <button class="btn btn-warning" onclick="openNonAJourSpecific()" style="padding:16px 32px; font-size:15px;"><i class="fas fa-search"></i> Voir une classe spécifique</button>
                 </div>
             </div>
+            <div id="nonAJourTables"></div>
             <div id="nonAJourResults"></div>
         </section>
 
@@ -2096,6 +2151,7 @@
                     <button class="btn btn-primary" onclick="openRapportGlobal()" style="padding:16px 32px; font-size:15px;"><i class="fas fa-globe"></i> Rapport financier Global</button>
                     <button class="btn btn-warning" onclick="openRapportPeriodique()" style="padding:16px 32px; font-size:15px;"><i class="fas fa-calendar-alt"></i> Rapports financiers périodiques</button>
                     <button class="btn btn-success" onclick="openRapportPersonnalise()" style="padding:16px 32px; font-size:15px;"><i class="fas fa-calendar-check"></i> Rapport personnalisé</button>
+                    <button class="btn btn-primary" onclick="openEvolutionPaiements()" style="padding:16px 32px; font-size:15px;"><i class="fas fa-chart-line"></i> Évolution des paiements par an et par cycle</button>
                 </div>
             </div>
             <div id="rapportResults"></div>
@@ -2122,8 +2178,8 @@
                         <div class="cfg-grid dates-grid" style="margin-top:4px;">
                             <div class="cfg-box blk-gold cfg-date-box">
                                 <label>Année scolaire en cours</label>
-                                <input type="text" id="settingAcademicYear" readonly>
-                                <label class="annee-check"><input type="checkbox" id="settingAnneeAuto" checked onchange="refreshAcademicYearField()"> Calcul automatique</label>
+                                <input type="text" id="settingAcademicYear" readonly="">
+                                <label class="annee-check"><input type="checkbox" id="settingAnneeAuto" checked="" onchange="refreshAcademicYearField()"> Calcul automatique</label>
                             </div>
                         </div>
                     </div>
@@ -2182,7 +2238,7 @@
                         <label for="settingYearSelect">Année scolaire</label>
                         <select id="settingYearSelect" onchange="loadYearDates()"></select>
                     </div>
-                    <div class="cfg-grid dates-grid"> style="margin-top:14px;">
+                    <div class="cfg-grid dates-grid" style="margin-top:14px;">
                         <div class="cfg-box cfg-date-box blk-blue"><label>Date rentrée scolaire</label><input type="date" id="settingYearRentree"></div>
                         <div class="cfg-box cfg-date-box blk-green"><label>Date Fin trimestre 1</label><input type="date" id="settingYearFin1"></div>
                         <div class="cfg-box cfg-date-box blk-orange"><label>Date Fin trimestre 2</label><input type="date" id="settingYearFin2"></div>
@@ -2220,6 +2276,9 @@
                         <h3><i class="fas fa-database"></i> Données</h3>
                     </div>
                     <div class="card-body">
+                        <button type="button" class="btn btn-sm cfg-btn" onclick="exportBackupJson()"><i class="fas fa-file-export"></i> Sauvegarder (.json)</button>
+                        <button type="button" class="btn btn-sm cfg-btn" onclick="importBackupJson()"><i class="fas fa-file-import"></i> Restaurer (.json)</button>
+                        <div class="cfg-sub">Sauvegarde complète : élèves, paiements, charges, bulletins, classes et configuration</div>
                         <button type="button" class="btn btn-sm cfg-btn" onclick="resetData()"><i class="fas fa-undo"></i> Réinitialiser</button>
                         <div class="cfg-sub">⚠️ Supprime toutes les données locales</div>
                     </div>
@@ -2329,6 +2388,7 @@
                     </div>
                 </div>
             </div>
+            <div id="bilanPaiementTables"></div>
         </section>
 
         <!-- ===== PAIEMENT DU PERSONNEL ===== -->
@@ -3181,6 +3241,10 @@
                         <button class="btn btn-sms" onclick="sendSMS()"><i class="fas fa-sms"></i> SMS (copier)</button>
                         <button class="btn btn-outline" onclick="clearMsgSelection()"><i class="fas fa-times"></i> Désélectionner tout</button>
                     </div>
+                    <div style="margin-top:12px;">
+                        <button class="btn btn-whatsapp" onclick="sendPersonalizedParents()"><i class="fab fa-whatsapp"></i> Parents non à jour (personnalisé)</button>
+                    </div>
+                    <div id="msgPersoResult" class="mt-16"></div>
                     <div id="msgResult" class="mt-16" style="display:none;"></div>
                 </div>
             </div>
@@ -3217,6 +3281,7 @@
     <!-- ============================================================ -->
     <!-- JAVASCRIPT -->
     <!-- ============================================================ -->
+    <button type="button" id="floatingBack" class="floating-back" onclick="navigateTo('menu')" title="Retour à l'accueil"><i class="fas fa-arrow-left"></i> Retour</button>
     <button type="button" id="fullscreenFab" class="fullscreen-fab" onclick="toggleFullscreen()" title="Afficher l'application en plein écran"><i class="fas fa-expand"></i><span>Plein écran</span></button>
         <div class="scroll-fab-group" aria-label="Défilement de la page">
             <button type="button" class="scroll-fab" onclick="scrollPage(-1)" title="Défiler vers le haut"><i class="fas fa-chevron-up"></i></button>
@@ -3770,7 +3835,7 @@
 
             if (page === 'dashboard') renderDashboard();
             else if (page === 'balance') renderBalance();
-            else if (page === 'statut') renderStatutPage();
+            else if (page === 'statut') { renderStatutPage(); renderStatutPaiementTables(); }
             else if (page === 'non-a-jour') renderNonAJourPage();
             else if (page === 'rapports') { /* déjà vide */ }
             else if (page === 'settings') { loadSettings();
@@ -3788,7 +3853,7 @@
             else if (page === 'messaging') { populateMsgFilters();
                 renderMessagingStudents(); }
             else if (page === 'visio') renderVisio();
-            else if (page === 'bilan') renderBilan();
+            else if (page === 'bilan') { renderBilan(); renderPaiementTablesInto('bilanPaiementTables'); }
             else if (page === 'personnel') renderPersonnel();
             else if (page === 'charges') renderCharges();
             else if (page === 'synthese') renderSynthese();
@@ -5167,8 +5232,185 @@
         // PAGE NON À JOUR
         // ================================================================
 
+        // Point des paiements (page Statut de paiement) : effectifs, montants attendus, à jour, non à jour, bilan
+        function paiementStats(students) {
+            let attendu = 0, upN = 0, upMontant = 0, notUpN = 0, notUpMontant = 0, reste = 0;
+            students.forEach(st => {
+                const exp = getStudentExpectedAmount(st.id);
+                const paid = getStudentPaidAmount(st.id);
+                attendu += exp;
+                if (exp - paid > 0) { notUpN++; notUpMontant += exp; reste += exp - paid; }
+                else { upN++; upMontant += exp; }
+            });
+            return { effectif: students.length, attendu, upN, upMontant, notUpN, notUpMontant, reste, solde: attendu - notUpMontant };
+        }
+
+        function paiementCells(p) {
+            const r = 'text-align:right;';
+            return `<td style="${r}">${p.effectif}</td>
+                <td style="${r}">${formatCurrency(p.attendu)}</td>
+                <td style="${r}">${p.upN}</td>
+                <td style="${r}">${formatCurrency(p.upMontant)}</td>
+                <td style="${r}">${p.notUpN}</td>
+                <td style="${r}">${formatCurrency(p.notUpMontant)}</td>
+                <td style="${r}">${formatCurrency(p.attendu)}</td>
+                <td style="${r}">${formatCurrency(p.reste)}</td>
+                <td style="${r}">${formatCurrency(p.solde)}</td>`;
+        }
+
+        // Tables du point des paiements : mode 'cycle', 'niveau' ou 'classe'
+        function paiementTableHtml(titre, icone, mode) {
+            const groupes = nonAJourCycleGroups();
+            const cols = mode === 'cycle' ? 1 : 2;
+            const libelles = mode === 'cycle' ? '<th rowspan="2">Cycle</th>'
+                : mode === 'niveau' ? '<th rowspan="2">Cycle</th><th rowspan="2">Niveau</th>'
+                : '<th rowspan="2">Cycle</th><th rowspan="2">Classe</th>';
+            const ligneTotal = (libelle, eleves, style) =>
+                `<tr style="${style}"><td colspan="${cols}">${libelle}</td>${paiementCells(paiementStats(eleves))}</tr>`;
+            let corps = '';
+
+            if (mode === 'cycle') {
+                corps = groupes.map(g => `<tr><td><strong>${visioEsc(g.nom)}</strong></td>${paiementCells(paiementStats(g.classes.flatMap(c => getClassStudents(c.id))))}</tr>`).join('');
+            } else if (mode === 'niveau') {
+                groupes.forEach(g => {
+                    const niveaux = g.niveaux.filter(n => g.classes.some(c => c.level === n));
+                    if (!niveaux.length) { corps += `<tr><td><strong>${visioEsc(g.nom)}</strong></td><td colspan="10">Aucun niveau</td></tr>`; }
+                    niveaux.forEach((n, i) => {
+                        const eleves = g.classes.filter(c => c.level === n).flatMap(c => getClassStudents(c.id));
+                        const cycleCell = i === 0 ? `<td rowspan="${niveaux.length}"><strong>${visioEsc(g.nom)}</strong></td>` : '';
+                        corps += `<tr>${cycleCell}<td>${visioEsc(n)}</td>${paiementCells(paiementStats(eleves))}</tr>`;
+                    });
+                    corps += ligneTotal(`Total ${visioEsc(g.nom)}`, g.classes.flatMap(c => getClassStudents(c.id)), 'font-weight:700;background:#eef4ff;');
+                });
+            } else {
+                groupes.forEach(g => {
+                    if (!g.classes.length) { corps += `<tr><td><strong>${visioEsc(g.nom)}</strong></td><td colspan="10">Aucune classe</td></tr>`; }
+                    g.classes.forEach((c, i) => {
+                        const cycleCell = i === 0 ? `<td rowspan="${g.classes.length}"><strong>${visioEsc(g.nom)}</strong></td>` : '';
+                        corps += `<tr>${cycleCell}<td>${visioEsc(c.name)}</td>${paiementCells(paiementStats(getClassStudents(c.id)))}</tr>`;
+                    });
+                    corps += ligneTotal(`Total ${visioEsc(g.nom)}`, g.classes.flatMap(c => getClassStudents(c.id)), 'font-weight:700;background:#eef4ff;');
+                });
+            }
+            corps += `<tr style="font-weight:700;"><td colspan="${cols}">TOTAL GÉNÉRAL</td>${paiementCells(paiementStats(data.students))}</tr>`;
+
+            // Libellés : « du cycle » dans les tables par cycle, « de la classe » dans la table par classe
+            const enCours = mode === 'classe';
+            const grp = enCours
+                ? ['EFFECTIFS DE LA CLASSE', 'ÉLÈVES À JOUR DE LA CLASSE', 'ÉLÈVES NON À JOUR DE LA CLASSE', 'BILAN GÉNÉRAL DE LA CLASSE']
+                : ['EFFECTIFS DU CYCLE', 'ÉLÈVES À JOUR', 'ÉLÈVES NON À JOUR', 'BILAN GÉNÉRAL'];
+            const sousEffectif = enCours ? ['Effectif de la classe', 'Montant attendu de la classe'] : ['Effectif du cycle', 'Montant attendu du cycle'];
+
+            return `
+                <div class="card" style="margin-top:14px;">
+                    <div class="card-header"><h3><i class="fas ${icone}"></i> ${titre}</h3></div>
+                    <div class="card-body"><div class="table-wrapper"><table>
+                        <thead>
+                            <tr>
+                                ${libelles}
+                                <th colspan="2">${grp[0]}</th>
+                                <th colspan="2">${grp[1]}</th>
+                                <th colspan="2">${grp[2]}</th>
+                                <th colspan="3">${grp[3]}</th>
+                            </tr>
+                            <tr>
+                                <th>${sousEffectif[0]}</th><th>${sousEffectif[1]}</th>
+                                <th>Total à jour</th><th>Total montant à jour</th>
+                                <th>Total non à jour</th><th>Montant total non à jour</th>
+                                <th>Montant général attendu</th><th>Reste à payer</th><th>Solde</th>
+                            </tr>
+                        </thead>
+                        <tbody>${corps}</tbody>
+                    </table></div></div>
+                </div>`;
+        }
+
+        function renderPaiementTablesInto(id) {
+            const container = document.getElementById(id);
+            if (!container) return;
+            container.innerHTML =
+                paiementTableHtml('Point des paiements par cycle', 'fa-coins', 'cycle')
+                + paiementTableHtml('Point des paiements par cycle et par niveau', 'fa-layer-group', 'niveau')
+                + paiementTableHtml('Point des paiements par classe', 'fa-chalkboard', 'classe');
+        }
+
+        function renderStatutPaiementTables() { renderPaiementTablesInto('statutPaiementTables'); }
+
+        // Non à jour : regroupements par cycle, par classe et par niveau
+        function nonAJourStats(students) {
+            const total = students.length;
+            const notUp = students.filter(st => isNotUpToDate(st.id)).length;
+            return { total, up: total - notUp, notUp, pct: total ? Math.round((notUp / total) * 100) : 0 };
+        }
+
+        function nonAJourCycleGroups() {
+            const used = new Set();
+            const groupes = Object.entries(data.cycles || {}).map(([nom, niveaux]) => {
+                const classes = data.classes.filter(c => niveaux.includes(c.level))
+                    .sort((x, y) => niveaux.indexOf(x.level) - niveaux.indexOf(y.level) || (x.name || '').localeCompare(y.name || '', 'fr'));
+                classes.forEach(c => used.add(c.id));
+                return { nom, niveaux, classes };
+            });
+            const reste = data.classes.filter(c => !used.has(c.id));
+            if (reste.length) groupes.push({ nom: 'Sans cycle', niveaux: [...new Set(reste.map(c => c.level))], classes: reste });
+            return groupes;
+        }
+
+        function nonAJourCells(st) {
+            return `<td style="text-align:right;">${st.total}</td><td style="text-align:right;">${st.up}</td><td style="text-align:right;">${st.notUp}</td><td style="text-align:right;">${st.pct}%</td>`;
+        }
+
         function renderNonAJourPage() {
             document.getElementById('nonAJourResults').innerHTML = '';
+            const groupes = nonAJourCycleGroups();
+
+            const sousTotal = (nom, eleves) => `<tr style="font-weight:700;background:#eef4ff;"><td colspan="2">Total ${visioEsc(nom)}</td>${nonAJourCells(nonAJourStats(eleves))}</tr>`;
+
+            // 1. Par cycle et par classe
+            let t1 = '';
+            groupes.forEach(g => {
+                if (!g.classes.length) { t1 += `<tr><td><strong>${visioEsc(g.nom)}</strong></td><td colspan="5">Aucune classe</td></tr>`; }
+                g.classes.forEach((c, i) => {
+                    const cycleCell = i === 0 ? `<td rowspan="${g.classes.length}"><strong>${visioEsc(g.nom)}</strong></td>` : '';
+                    t1 += `<tr>${cycleCell}<td>${visioEsc(c.name)}</td>${nonAJourCells(nonAJourStats(getClassStudents(c.id)))}</tr>`;
+                });
+                t1 += sousTotal(g.nom, g.classes.flatMap(c => getClassStudents(c.id)));
+            });
+
+            // 2. Par cycle et par niveau
+            let t2 = '';
+            groupes.forEach(g => {
+                const niveaux = g.niveaux.filter(n => g.classes.some(c => c.level === n));
+                if (!niveaux.length) { t2 += `<tr><td><strong>${visioEsc(g.nom)}</strong></td><td colspan="5">Aucun niveau</td></tr>`; }
+                niveaux.forEach((n, i) => {
+                    const eleves = g.classes.filter(c => c.level === n).flatMap(c => getClassStudents(c.id));
+                    const cycleCell = i === 0 ? `<td rowspan="${niveaux.length}"><strong>${visioEsc(g.nom)}</strong></td>` : '';
+                    t2 += `<tr>${cycleCell}<td>${visioEsc(n)}</td>${nonAJourCells(nonAJourStats(eleves))}</tr>`;
+                });
+                t2 += sousTotal(g.nom, g.classes.flatMap(c => getClassStudents(c.id)));
+            });
+
+            // 3. Total par cycle
+            let t3 = groupes.map(g => {
+                const eleves = g.classes.flatMap(c => getClassStudents(c.id));
+                return `<tr><td><strong>${visioEsc(g.nom)}</strong></td>${nonAJourCells(nonAJourStats(eleves))}</tr>`;
+            }).join('');
+            t3 += `<tr style="font-weight:700;"><td>TOTAL GÉNÉRAL</td>${nonAJourCells(nonAJourStats(data.students))}</tr>`;
+
+            const carte = (titre, icone, colonnes, corps) => `
+                <div class="card" style="margin-top:14px;">
+                    <div class="card-header"><h3><i class="fas ${icone}"></i> ${titre}</h3></div>
+                    <div class="card-body"><div class="table-wrapper"><table>
+                        <thead><tr>${colonnes.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+                        <tbody>${corps}</tbody>
+                    </table></div></div>
+                </div>`;
+            const colonnesFin = ['Total', 'À jour', 'Non à jour', '% non à jour'];
+
+            document.getElementById('nonAJourTables').innerHTML =
+                carte('Non à jour par cycle et par classe', 'fa-chalkboard', ['Cycle', 'Classe', ...colonnesFin], t1)
+                + carte('Non à jour par cycle et par niveau', 'fa-layer-group', ['Cycle', 'Niveau', ...colonnesFin], t2)
+                + carte('Total des non à jour par cycle', 'fa-chart-pie', ['Cycle', ...colonnesFin], t3);
         }
 
         function openNonAJourAll() {
@@ -7126,6 +7368,201 @@
             const ids = [];
             document.querySelectorAll('.msg-checkbox:checked').forEach(cb => ids.push(cb.value));
             return ids.map(id => getStudent(id)).filter(s => s);
+        }
+
+        // Numéro au format international (Côte d'Ivoire par défaut)
+        function normaliserTelephone(phone) {
+            let p = (phone || '').replace(/[^0-9+]/g, '');
+            if (!p) return '';
+            if (p.startsWith('0') && !p.startsWith('+')) p = '+225' + p.substring(1);
+            if (!p.startsWith('+')) p = '+225' + p;
+            return p.length > 5 ? p : '';
+        }
+
+        // Montants payés pour l'inscription et la scolarité uniquement
+        function paidInscriptionScolarite(studentId) {
+            return getStudentPayments(studentId)
+                .filter(p => p.status === 'paid' && (p.type === 'Inscription' || p.type === 'Scolarité'))
+                .reduce((t, p) => t + p.amount, 0);
+        }
+
+        function messagePersonnalise(st, texteLibre) {
+            const total = getStudentExpectedAmount(st.id);
+            const paye = paidInscriptionScolarite(st.id);
+            const reste = Math.max(total - paye, 0);
+            let txt = texteLibre ? texteLibre + '\n\n' : '';
+            txt += `Bonjour, concernant l'élève ${st.fullName} (${getClassName(st.classId)}) :\n`;
+            txt += `- Montant total de la scolarité (inscription + scolarité) : ${formatCurrency(total)}\n`;
+            txt += `- Montant total payé : ${formatCurrency(paye)}\n`;
+            txt += `- Reste à payer : ${formatCurrency(reste)}\n\n`;
+            const ecole = (data.settings.schoolName || '').trim();
+            txt += 'Merci de bien vouloir régulariser la situation.\n\nCordialement,\nLa Direction' + (ecole ? '\n' + ecole : '');
+            return { txt, total, paye, reste };
+        }
+
+        // Un message personnalisé par élève non à jour, envoyé au parent (numéro de l'élève)
+        function sendPersonalizedParents() {
+            ensureFinanceData();
+            const selection = typeof getSelectedStudents === 'function' ? getSelectedStudents() : [];
+            let base = selection.length ? selection : data.students.filter(st => {
+                const cf = document.getElementById('msgFilterClass').value;
+                return !cf || st.classId === cf;
+            });
+            const cibles = base.filter(st => isNotUpToDate(st.id));
+            const zone = document.getElementById('msgPersoResult');
+            if (!cibles.length) {
+                zone.innerHTML = '';
+                showToast('Aucun élève non à jour dans la sélection', 'warning');
+                return;
+            }
+            const texteLibre = document.getElementById('msgContent').value.trim();
+            const fiches = cibles.map(st => {
+                const m = messagePersonnalise(st, texteLibre);
+                const tel = normaliserTelephone(st.phone);
+                const action = tel
+                    ? `<a class="btn btn-whatsapp" target="_blank" rel="noopener" href="https://wa.me/${tel.replace('+', '')}?text=${encodeURIComponent(m.txt)}" style="width:100%;justify-content:center;"><i class="fab fa-whatsapp"></i> Envoyer au parent</a>`
+                    : '<div class="text-muted" style="text-align:center;">Pas de numéro de téléphone</div>';
+                return `<div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:12px;min-width:0;box-sizing:border-box;">
+                    <div style="font-weight:700;overflow-wrap:anywhere;">${visioEsc(st.fullName)}</div>
+                    <div class="text-muted" style="font-size:12px;margin-bottom:8px;">${visioEsc(getClassName(st.classId))} · Parent : ${visioEsc(st.phone || '—')}</div>
+                    <div style="display:flex;justify-content:space-between;font-size:13px;gap:8px;"><span>Scolarité totale</span><strong>${formatCurrency(m.total)}</strong></div>
+                    <div style="display:flex;justify-content:space-between;font-size:13px;gap:8px;"><span>Montant payé</span><strong>${formatCurrency(m.paye)}</strong></div>
+                    <div style="display:flex;justify-content:space-between;font-size:13px;gap:8px;margin-bottom:10px;"><span>Reste à payer</span><strong style="color:var(--danger);">${formatCurrency(m.reste)}</strong></div>
+                    ${action}
+                </div>`;
+            }).join('');
+            zone.innerHTML = `
+                <div class="card">
+                    <div class="card-header"><h3><i class="fab fa-whatsapp"></i> Messages personnalisés aux parents (${cibles.length})</h3></div>
+                    <div class="card-body">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;">${fiches}</div>
+                        <div class="cfg-sub" style="margin-top:10px;">Appuyez sur « Envoyer au parent » : WhatsApp s'ouvre avec le message de son enfant.</div>
+                    </div>
+                </div>`;
+            showToast(`${cibles.length} message(s) prêt(s) à envoyer`, 'success');
+        }
+
+        // Évolution des paiements par année scolaire et par cycle
+        function schoolYearOfDate(dateStr) {
+            const y = parseInt(dateStr.slice(0, 4), 10);
+            for (const c of [`${y - 1}-${y}`, `${y}-${y + 1}`]) if (inSchoolYear(dateStr, c)) return c;
+            const mois = parseInt(dateStr.slice(5, 7), 10);
+            return mois >= 8 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+        }
+
+        function cycleOfLevel(level) {
+            const e = Object.entries(data.cycles || {}).find(([nom, niveaux]) => niveaux.includes(level));
+            return e ? e[0] : 'Sans cycle';
+        }
+
+        function paymentsEvolution() {
+            const par = {};          // année -> cycle -> montant
+            const cyclesVus = new Set();
+            data.payments.filter(p => p.status === 'paid' && p.date).forEach(p => {
+                const st = getStudent(p.studentId);
+                if (!st) return;
+                const annee = schoolYearOfDate(p.date);
+                const cycle = cycleOfLevel(getLevelFromClass(st.classId));
+                cyclesVus.add(cycle);
+                par[annee] = par[annee] || {};
+                par[annee][cycle] = (par[annee][cycle] || 0) + p.amount;
+            });
+            const cycles = [...Object.keys(data.cycles || {}), 'Sans cycle'].filter(c => cyclesVus.has(c));
+            return { annees: Object.keys(par).sort(), cycles, par };
+        }
+
+        function evolutionTableHtml() {
+            const ev = paymentsEvolution();
+            if (!ev.annees.length) return '<div class="empty-state"><p>Aucun paiement enregistré</p></div>';
+            const cell = 'border:1px solid #000;padding:6px;';
+            const r = 'text-align:right;';
+            let prevTotal = null;
+            const lignes = ev.annees.map(a => {
+                const total = ev.cycles.reduce((t, c) => t + ((ev.par[a] && ev.par[a][c]) || 0), 0);
+                const evo = prevTotal && prevTotal > 0 ? `${(((total - prevTotal) / prevTotal) * 100).toFixed(1)} %` : '—';
+                prevTotal = total;
+                return `<tr><td style="${cell}"><strong>${visioEsc(a)}</strong></td>
+                    ${ev.cycles.map(c => `<td style="${cell}${r}">${formatCurrency((ev.par[a] && ev.par[a][c]) || 0)}</td>`).join('')}
+                    <td style="${cell}${r}font-weight:700;">${formatCurrency(total)}</td>
+                    <td style="${cell}${r}">${evo}</td></tr>`;
+            }).join('');
+            const totalCycles = ev.cycles.map(c => ev.annees.reduce((t, a) => t + ((ev.par[a] && ev.par[a][c]) || 0), 0));
+            const totalGeneral = totalCycles.reduce((t, x) => t + x, 0);
+            const pied = `<tr style="font-weight:700;"><td style="${cell}">TOTAL</td>
+                ${totalCycles.map(x => `<td style="${cell}${r}">${formatCurrency(x)}</td>`).join('')}
+                <td style="${cell}${r}">${formatCurrency(totalGeneral)}</td><td style="${cell}"></td></tr>`;
+            return `<div class="table-wrapper"><table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <thead><tr>
+                    <th style="${cell}">Année scolaire</th>
+                    ${ev.cycles.map(c => `<th style="${cell}">${visioEsc(c)}</th>`).join('')}
+                    <th style="${cell}">Total</th><th style="${cell}">Évolution vs année précédente</th>
+                </tr></thead>
+                <tbody>${lignes}${pied}</tbody></table></div>`;
+        }
+
+        // Histogramme : une barre par année scolaire, empilée par cycle (la hauteur totale monte avec les paiements)
+        function evolutionChartHtml() {
+            const ev = paymentsEvolution();
+            if (!ev.annees.length) return '';
+            const palette = ['#1e3a8a', '#0d9488', '#f59e0b', '#dc2626', '#7c3aed', '#16a34a', '#db2777', '#0891b2'];
+            const totaux = ev.annees.map(a => ev.cycles.reduce((t, c) => t + ((ev.par[a] && ev.par[a][c]) || 0), 0));
+            const max = Math.max(...totaux, 1);
+            const W = 640, H = 330, padL = 70, padR = 20, padT = 30, padB = 60;
+            const plotW = W - padL - padR, plotH = H - padT - padB;
+            const slot = plotW / ev.annees.length;
+            const barW = Math.min(80, slot * 0.6);
+            const fmt = v => Math.round(v).toLocaleString('fr-FR');
+
+            let grille = '';
+            for (let k = 0; k <= 4; k++) {
+                const y = padT + plotH - (plotH * k) / 4;
+                grille += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="#d1d5db"/>`
+                    + `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#000">${fmt((max * k) / 4)}</text>`;
+            }
+
+            let barres = '';
+            ev.annees.forEach((a, i) => {
+                const x = padL + slot * i + (slot - barW) / 2;
+                let yCur = padT + plotH;
+                ev.cycles.forEach((c, j) => {
+                    const v = (ev.par[a] && ev.par[a][c]) || 0;
+                    if (!v) return;
+                    const h = (plotH * v) / max;
+                    yCur -= h;
+                    barres += `<rect x="${x}" y="${yCur}" width="${barW}" height="${h}" fill="${palette[j % palette.length]}"><title>${visioEsc(c)} : ${formatCurrency(v)}</title></rect>`;
+                });
+                barres += `<text x="${x + barW / 2}" y="${yCur - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#000">${fmt(totaux[i])}</text>`;
+                barres += `<text x="${x + barW / 2}" y="${padT + plotH + 18}" text-anchor="middle" font-size="12" fill="#000">${visioEsc(a)}</text>`;
+            });
+
+            const legende = ev.cycles.map((c, j) =>
+                `<g transform="translate(${padL + j * 150},${H - 16})"><rect width="12" height="12" fill="${palette[j % palette.length]}"/><text x="18" y="11" font-size="12" fill="#000">${visioEsc(c)}</text></g>`
+            ).join('');
+
+            return `<div style="margin-top:14px;overflow-x:auto;">
+                <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;margin:0 auto;" role="img" aria-label="Histogramme de l'évolution des paiements par année scolaire et par cycle">
+                    <line x1="${padL}" x2="${padL}" y1="${padT}" y2="${padT + plotH}" stroke="#000"/>
+                    <line x1="${padL}" x2="${W - padR}" y1="${padT + plotH}" y2="${padT + plotH}" stroke="#000"/>
+                    ${grille}${barres}${legende}
+                </svg></div>`;
+        }
+
+        function openEvolutionPaiements() {
+            ensureFinanceData();
+            document.getElementById('rapportResults').innerHTML = `
+                <div class="card" style="margin-top:14px;">
+                    <div class="card-header"><h3><i class="fas fa-chart-line"></i> Évolution des paiements par année scolaire et par cycle</h3></div>
+                    <div class="card-body">
+                        ${evolutionTableHtml()}
+                        ${evolutionChartHtml()}
+                        <button class="btn btn-pdf btn-sm" style="margin-top:12px;" onclick="printEvolutionPaiements()"><i class="fas fa-file-pdf"></i> PDF</button>
+                    </div>
+                </div>`;
+        }
+
+        function printEvolutionPaiements() {
+            openPrintWindow(getPrintHeader('Évolution des paiements par année scolaire et par cycle') + evolutionTableHtml() + evolutionChartHtml() + getFooterSignature(),
+                'Évolution des paiements', true);
         }
 
         function sendWhatsApp() {
@@ -9701,6 +10138,57 @@
         // TÉLÉCHARGEMENT DU CODE HTML
         // ================================================================
 
+        // ================================================================
+        // SAUVEGARDE JSON DES DONNÉES (Configuration > Données)
+        // ================================================================
+        function exportBackupJson() {
+            ensureFinanceData();
+            const stamp = new Date().toISOString().slice(0, 10);
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sauvegarde_academia_${stamp}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Sauvegarde téléchargée', 'success');
+        }
+
+        function importBackupJson() {
+            let inp = document.getElementById('restoreBackupFile');
+            if (!inp) {
+                inp = document.createElement('input');
+                inp.type = 'file';
+                inp.id = 'restoreBackupFile';
+                inp.accept = '.json,application/json';
+                inp.style.display = 'none';
+                inp.addEventListener('change', e => handleRestoreBackup(e.target));
+                document.body.appendChild(inp);
+            }
+            inp.value = '';
+            inp.click();
+        }
+
+        function handleRestoreBackup(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                let contenu = null;
+                try { contenu = JSON.parse(e.target.result); } catch (err) { contenu = null; }
+                if (!contenu || !Array.isArray(contenu.students) || !Array.isArray(contenu.classes)) {
+                    showToast("Fichier non reconnu : ce n'est pas une sauvegarde de l'application", 'warning');
+                    return;
+                }
+                if (!confirm(`Restaurer cette sauvegarde ?\n\nToutes les données actuelles seront remplacées : ${contenu.students.length} élève(s), ${contenu.classes.length} classe(s).`)) return;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(contenu));
+                location.reload();
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
         function downloadAppHtml() {
             const blob = new Blob([APP_SOURCE_HTML], { type: 'text/html;charset=utf-8' });
             const url = URL.createObjectURL(blob);
@@ -9837,6 +10325,13 @@
         window.toggleFullscreen = toggleFullscreen;
         window.printFichePaie = printFichePaie;
         window.printBulletins = printBulletins;
+        window.sendPersonalizedParents = sendPersonalizedParents;
+        window.openEvolutionPaiements = openEvolutionPaiements;
+        window.printEvolutionPaiements = printEvolutionPaiements;
+        window.renderStatutPaiementTables = renderStatutPaiementTables;
+        window.renderPaiementTablesInto = renderPaiementTablesInto;
+        window.exportBackupJson = exportBackupJson;
+        window.importBackupJson = importBackupJson;
         window.exportIdentPaiementsExcel = exportIdentPaiementsExcel;
         window.importIdentPaiementsExcel = importIdentPaiementsExcel;
         window.editChargeById = editChargeById;
